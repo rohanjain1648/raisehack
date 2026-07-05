@@ -1,0 +1,12 @@
+{
+  "name": "NutriVision Edge",
+  "short_name": "NutriVision",
+  "description": "Autonomous nutrition coach running Gemma entirely on-device — offline, privacy-first.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0f0d",
+  "theme_color": "#0a0f0d",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,12 @@
+# NutriVision Edge — backend deps
+# Everything below runs on CPU. No GPU, no torch, no cloud SDK required —
+# genuinely edge-capable end to end (Ollama handles vision+text+tools,
+# faster-whisper handles audio, both fully offline).
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+requests>=2.31.0
+python-multipart>=0.0.9
+pydantic>=2.6.0
+
+# On-device speech-to-text (CPU, int8, ~75MB tiny model)
+faster-whisper>=1.0.0
