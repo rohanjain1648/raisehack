@@ -73,6 +73,11 @@ def encode_image(image_bytes: bytes) -> str:
     return base64.b64encode(image_bytes).decode("utf-8")
 
 
+def build_vision_message(prompt: str, image_bytes: bytes) -> dict:
+    """Ollama's chat message shape: images as a sibling field, not inline content."""
+    return {"role": "user", "content": prompt, "images": [encode_image(image_bytes)]}
+
+
 _supports_tools: bool | None = None
 
 

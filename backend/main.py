@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import json
 
-import ollama_client as oc
+import model_client as mc
 import net_monitor
 import audio_backend
 from agent import run_agent
@@ -37,12 +37,13 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health():
-    ok, detail = oc.is_available()
+    ok, detail = mc.is_available()
     audio_ok, audio_detail = audio_backend.is_available()
     return {
-        "ollama_ok": ok, "model": oc.MODEL, "detail": detail,
+        "ollama_ok": ok, "model": mc.model_name(), "detail": detail,
+        "backend": mc.active_backend_name(),
         "audio_ok": audio_ok, "audio_detail": audio_detail,
-        "footprint_mb": oc.footprint_mb(),
+        "footprint_mb": mc.footprint_mb(),
     }
 
 
@@ -67,7 +68,7 @@ async def agent_endpoint(
     audio_suffix = ("." + audio.filename.rsplit(".", 1)[-1]) if (audio and "." in audio.filename) else ".wav"
     try:
         result = run_agent(text, image_bytes, audio_bytes, audio_suffix)
-    except oc.OllamaError as e:
+    except mc.ModelError as e:
         return {"error": str(e), "reply": "", "trace": [], "vision": None, "audio": None, "rounds": 0}
     # Attach the fresh daily summary so the dashboard updates in one round-trip.
     result["summary"] = get_daily_summary()

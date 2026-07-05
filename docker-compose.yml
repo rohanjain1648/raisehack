@@ -1,0 +1,26 @@
+# SUSE bonus track — containerized deployment on SUSE BCI base images
+# (see backend/Dockerfile, frontend/Dockerfile). Ollama itself is NOT
+# containerized here: it's expected to run on the host (or a Jetson/edge
+# box), preserving the "inference stays on-device" story — these
+# containers just package the app around it.
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      # host.docker.internal resolves to the host machine from inside the
+      # container on Docker Desktop (Windows/Mac); on Linux, add
+      # `extra_hosts: ["host.docker.internal:host-gateway"]` or run Ollama
+      # with --network host.
+      - OLLAMA_HOST=http://host.docker.internal:11434
+      - NUTRIVISION_BACKEND=auto
+    volumes:
+      - ./backend/journal_state.json:/app/journal_state.json
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend

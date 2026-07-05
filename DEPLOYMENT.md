@@ -65,3 +65,53 @@ ollama create nutrivision -f Modelfile
 export NUTRIVISION_MODEL=nutrivision   # Windows: $env:NUTRIVISION_MODEL="nutrivision"
 ```
 This is polish, not a prerequisite — the app is a complete Edge/On-Device entry on a stock `gemma3:4b` pull with zero training.
+
+---
+
+## Partner bonus tracks
+
+Everything above is unchanged and still the default. Each track below is opt-in.
+
+### OpenRouter — cloud Gemma fallback
+```bash
+export OPENROUTER_API_KEY=sk-or-...              # Windows: $env:OPENROUTER_API_KEY="sk-or-..."
+export NUTRIVISION_BACKEND=openrouter            # or leave "auto" to fall back automatically
+uvicorn main:app --port 8000
+```
+`/api/health` now reports `"backend": "openrouter (cloud, Gemma)"`. Leaving `NUTRIVISION_BACKEND` at its default (`auto`) keeps the app 100% local unless Ollama is actually unreachable.
+
+### NVIDIA — CUDA-accelerated audio
+No setup beyond having an NVIDIA GPU + CUDA/cuDNN available — `audio_backend.py` detects it automatically. To confirm or force it:
+```bash
+export NUTRIVISION_WHISPER_DEVICE=cuda   # or "cpu" to force CPU, "auto" (default) to detect
+```
+Check `/api/health`'s `audio_detail` field — it reports `NVIDIA GPU (CUDA, ...)` vs `CPU (...)`.
+
+### Nebius — GPU cloud fine-tuning
+In `train_nutrivision.py`'s `TrainConfig`, set:
+```python
+nebius_upload: bool = True
+nebius_bucket: str  = "your-nebius-bucket"
+```
+```bash
+pip install boto3
+export NEBIUS_ACCESS_KEY_ID=...
+export NEBIUS_SECRET_ACCESS_KEY=...
+python train_nutrivision.py     # run this on a Nebius GPU VM/instance
+```
+The trained LoRA adapter and GGUF export are uploaded to Nebius Object Storage after training completes.
+
+### Cloudflare — Pages deployment
+```bash
+cd frontend
+npm install
+echo "VITE_API_BASE=https://your-backend-host:8000/api" > .env.production
+npm run deploy:cloudflare        # builds, then `wrangler pages deploy dist`
+```
+Requires a (free) Cloudflare account and `wrangler login` once. The backend + Ollama keep running wherever they already do — only the static PWA shell moves to Cloudflare's edge.
+
+### SUSE — containerized deployment
+```bash
+docker compose up --build
+```
+Builds `backend/Dockerfile` and `frontend/Dockerfile`, both on SUSE Linux Enterprise Base Container Images (`registry.suse.com/bci/*`), and serves the frontend via nginx on port 8080 / backend on 8000. Ollama is expected to already be running on the host — see `docker-compose.yml`'s comments for Linux vs. Docker Desktop networking.

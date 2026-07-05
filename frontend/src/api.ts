@@ -1,7 +1,12 @@
 import type { AgentResponse, DailySummary, HealthStatus, NetworkSummary } from "./types";
 
 // Dev: Vite proxies /api -> http://localhost:8000 (see vite.config.ts).
-const BASE = "/api";
+// Cloudflare Pages deploy: the static shell is served from Cloudflare's edge,
+// but the FastAPI backend + Ollama still run on-device, so VITE_API_BASE must
+// point at wherever that device exposes the backend (e.g. a local network
+// address or tunnel URL). Falls back to the relative "/api" dev proxy path
+// when unset, so local development is unaffected.
+const BASE = import.meta.env.VITE_API_BASE || "/api";
 
 export async function getHealth(): Promise<HealthStatus> {
   const r = await fetch(`${BASE}/health`);

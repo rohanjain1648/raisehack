@@ -28,7 +28,7 @@
 from __future__ import annotations
 import json
 
-import ollama_client as oc
+import model_client as mc
 from tools import TOOL_IMPLS, TOOL_SCHEMAS
 
 MAX_TOOL_ROUNDS = 8
@@ -53,12 +53,8 @@ the number of servings for each. Respond with ONLY a short line per item in the 
 
 def describe_image(image_bytes: bytes) -> str:
     """Stage 1: vision-to-text. Gemma turns the plate photo into a food list."""
-    msg = {
-        "role": "user",
-        "content": VISION_PROMPT,
-        "images": [oc.encode_image(image_bytes)],
-    }
-    result = oc.chat([msg], tools=None)
+    msg = mc.build_vision_message(VISION_PROMPT, image_bytes)
+    result = mc.chat([msg], tools=None)
     return (result.get("content") or "").strip()
 
 
@@ -107,8 +103,9 @@ def run_agent(user_text: str, image_bytes: bytes | None = None,
     # ── Stage 2: autonomous tool-calling loop ──
     # Use Ollama's native tools API when the model supports it; otherwise fall
     # back to a prompt-based JSON protocol that works on ANY Gemma build.
-    oc.reset_perf()
-    if oc.supports_tools():
+    mc.reset_perf()
+    native = mc.supports_tools()
+    if native:
         reply, rounds = _native_loop(user_content, trace)
     else:
         reply, rounds = _prompted_loop(user_content, trace)
@@ -119,8 +116,9 @@ def run_agent(user_text: str, image_bytes: bytes | None = None,
         "audio": audio_text,
         "trace": trace,
         "rounds": rounds,
-        "mode": "native" if oc.supports_tools() else "prompted",
-        "perf": oc.perf_snapshot(),
+        "mode": "native" if native else "prompted",
+        "backend": mc.active_backend_name(),
+        "perf": mc.perf_snapshot(),
     }
 
 
@@ -154,7 +152,7 @@ def _native_loop(user_content: str, trace: list[dict]) -> tuple[str, int]:
     ]
     rounds = 0
     for rounds in range(1, MAX_TOOL_ROUNDS + 1):
-        message = oc.chat(messages, tools=TOOL_SCHEMAS)
+        message = mc.chat(messages, tools=TOOL_SCHEMAS)
         messages.append(message)
         tool_calls = message.get("tool_calls") or []
         if not tool_calls:
@@ -173,7 +171,7 @@ def _native_loop(user_content: str, trace: list[dict]) -> tuple[str, int]:
 
     messages.append({"role": "user",
                      "content": "Summarise now with a final answer. Do not call any more tools."})
-    final = oc.chat(messages, tools=None)
+    final = mc.chat(messages, tools=None)
     return (final.get("content") or "").strip(), rounds
 
 
@@ -234,7 +232,7 @@ def _prompted_loop(user_content: str, trace: list[dict]) -> tuple[str, int]:
     ]
     rounds = 0
     for rounds in range(1, MAX_TOOL_ROUNDS + 1):
-        message = oc.chat(messages)
+        message = mc.chat(messages)
         content = (message.get("content") or "").strip()
         messages.append({"role": "assistant", "content": content})
 
@@ -256,7 +254,7 @@ def _prompted_loop(user_content: str, trace: list[dict]) -> tuple[str, int]:
 
     messages.append({"role": "user",
                      "content": 'Reply now with ONLY {"final": "..."} summarising the meal and the day.'})
-    final = oc.chat(messages)
+    final = mc.chat(messages)
     action = _extract_json((final.get("content") or ""))
     if action and "final" in action:
         return str(action["final"]).strip(), rounds

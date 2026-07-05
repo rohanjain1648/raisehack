@@ -55,6 +55,7 @@ export interface AgentResponse {
   trace: TraceStep[];
   rounds: number;
   mode?: string;
+  backend?: string;
   perf?: PerfStats;
   summary?: DailySummary;
   error?: string;
@@ -64,6 +65,7 @@ export interface HealthStatus {
   ollama_ok: boolean;
   model: string;
   detail: string;
+  backend: string;
   audio_ok: boolean;
   audio_detail: string;
   footprint_mb: number | null;

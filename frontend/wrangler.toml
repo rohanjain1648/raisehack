@@ -1,0 +1,10 @@
+# Cloudflare Pages config (Cloudflare bonus track).
+# Deploys the built PWA shell to Cloudflare's edge network/CDN.
+# This only hosts the static frontend — the FastAPI backend + Ollama
+# still run wherever the user points VITE_API_BASE (see api.ts), so
+# this doesn't change anything about the offline inference story.
+#
+# Deploy: npm run deploy:cloudflare   (or: npx wrangler pages deploy dist)
+name = "nutrivision-edge"
+compatibility_date = "2024-09-23"
+pages_build_output_dir = "dist"
